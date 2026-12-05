@@ -17,7 +17,7 @@ Built solo for NEAR HACKATHON, November 2026.
 | | |
 |---|---|
 | **What it is** | Escrow with no escrow agent: a per-job NEAR account whose only key can deliver, and whose code can only pay the worker or refund the buyer |
-| **Live on mainnet** | Factory [`clausehold.near`](https://nearblocks.io/address/clausehold.near). Clause `r-0.clausehold.near` paid 2 real USDC to `angelraph.near`, then closed itself |
+| **Ran on mainnet** | Factory `clausehold.near`. Clause `r-0.clausehold.near` paid 2 real USDC to `angelraph.near`, then closed itself. Retired after judging, and its storage NEAR recovered |
 | **Live on testnet** | [clausehold.vercel.app](https://clausehold.vercel.app) with free test tokens, factory [`clausehold.testnet`](https://testnet.nearblocks.io/address/clausehold.testnet) owned by a Sputnik DAO |
 | **For workers** | No wallet, no gas. A passkey in the browser is the only key the clause accepts; the desk relays the signed delivery |
 | **For agents** | An MCP server with 7 tools. One agent hires another, funds the job, and pays only for delivered work |
@@ -28,7 +28,7 @@ Built solo for NEAR HACKATHON, November 2026.
 ## Contents
 
 - [The idea in one minute](#the-idea-in-one-minute)
-- [Live on mainnet](#live-on-mainnet)
+- [Ran on mainnet](#ran-on-mainnet)
 - [Product tour](#product-tour)
 - [How it works](#how-it-works)
 - [Try it in five minutes](#try-it-in-five-minutes)
@@ -53,9 +53,11 @@ A studio, a DAO or an AI agent wants to pay someone for a piece of work: a 30 se
 
 That account has no owner key. Its code allows exactly three exits: to the payee on delivery, back to the buyer on expiry, or back to the buyer after a dispute is settled. Nobody, including us, can take it anywhere else.
 
-## Live on mainnet
+## Ran on mainnet
 
-The factory is deployed at [`clausehold.near`](https://nearblocks.io/address/clausehold.near) with a real mandate: native USDC only, at most 5 USDC per clause, new payees at most 3, and only `clausehold.near` may write clauses. One real job ran end to end with real USDC:
+> **Retired on 5 December 2026, after judging.** The mainnet factory did its job: it proved the same code runs with real money. Its account then got back the 4.04 NEAR it had locked for storage, by replacing the factory with [`contracts/cleanup`](contracts/cleanup) and removing its stored data ([`CSTxrV7h…`](https://nearblocks.io/txns/CSTxrV7h68rnrLPEPoMMa989NpDGTQ7iJgJQFY2UyMX8), [`2yJUm8jw…`](https://nearblocks.io/txns/2yJUm8jwVRmHDmE7QhirtsEXpydqETskY6HLFSZv5Uar)). No clause was open. Every transaction below stays on chain. Testnet is unchanged and still live, and the same wasm can be deployed to mainnet again with `CONFIRM=mainnet ./deploy.sh mainnet`.
+
+The factory ran at `clausehold.near` with a real mandate: native USDC only, at most 5 USDC per clause, new payees at most 3, and only `clausehold.near` could write clauses. One real job ran end to end with real USDC:
 
 | step | transaction |
 |---|---|
@@ -321,8 +323,8 @@ The full threat model, with the test behind each control and the known weaknesse
 ## Honest limits
 
 - Writing a clause stores a small contract on chain, which needs about 1.97 NEAR from the buyer while the clause runs. It is a deposit, not a fee: once the clause settles, anyone can close it, and the account deletes itself and sends that NEAR back to the buyer. The buyer still needs the 2 NEAR up front.
-- Funding through NEAR Intents is mainnet only, because 1Click has no testnet. On testnet, clauses are funded directly with mUSD. On mainnet the one clause so far was funded directly with USDC; the Intents path was checked with a dry quote, not a paid cross-chain transfer.
-- The mainnet factory is owned by `clausehold.near` itself for now, not yet by a DAO.
+- Funding through NEAR Intents is mainnet only, because 1Click has no testnet. On testnet, clauses are funded directly with mUSD. On mainnet the one clause was funded directly with USDC; the Intents path was checked with a dry quote, not a paid cross-chain transfer.
+- Mainnet is not running now. The factory there was retired after judging to recover its storage NEAR; it was owned by `clausehold.near` itself, not by a DAO. A real deployment should redeploy it under a DAO.
 - The testnet DAO has a single council member, so one vote passes a proposal. That proves the wiring; a real treasury would add its members and raise the threshold.
 
 ## What is in this repository

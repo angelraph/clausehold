@@ -15,6 +15,8 @@
  * For real (only when you want to retire a factory):
  *   npx tsx scripts/recover-storage.ts --network mainnet --account clausehold.near
  *   ...add --delete-to <account> to also delete the account afterwards.
+ *   ...add --keys-file <json> when the RPC refuses to list a large state.
+ *   ...add --dry-run to print what would happen and send nothing.
  *
  * Keys come from ~/.near-credentials/<network>/<account>.json.
  */
@@ -75,8 +77,21 @@ function encodeKeys(keys: Uint8Array[]): Uint8Array {
   return new Uint8Array(parts);
 }
 
+/**
+ * Public RPCs refuse view_state once a contract stores more than 50 KB
+ * (TOO_LARGE_CONTRACT_STATE), so a large factory's keys can be passed in a
+ * JSON file instead: an array of base64 keys. Listing a key that does not
+ * exist is harmless; clean() just skips it.
+ */
+async function keysToClean(accountId: string): Promise<Uint8Array[]> {
+  const file = flag("keys-file");
+  if (!file) return storageKeys(accountId);
+  const list = JSON.parse(readFileSync(file, "utf8")) as string[];
+  return list.map((k) => new Uint8Array(Buffer.from(k, "base64")));
+}
+
 async function recover(owner: Account) {
-  const keys = await storageKeys(owner.accountId);
+  const keys = await keysToClean(owner.accountId);
   console.log(`   ${keys.length} storage keys found`);
   const r1 = await owner.signAndSendTransaction({ receiverId: owner.accountId, actions: [actions.deployContract(wasm("cleanup"))] });
   console.log(`   cleanup contract deployed over the factory, tx ${r1.transaction.hash}`);
@@ -120,6 +135,13 @@ async function main() {
   const owner = keychain(accountId);
   console.log(`Recovering storage on ${network} for ${accountId}\n`);
   const before = await report(accountId, "now");
+  if (argv.includes("--dry-run")) {
+    const keys = await keysToClean(accountId);
+    console.log(`   dry run: would deploy cleanup (${wasm("cleanup").length} bytes) and remove ${keys.length} keys:`);
+    for (const k of keys) console.log(`     ${Buffer.from(k).toString("hex").slice(0, 60)}  "${Buffer.from(k).toString("latin1").replace(/[^\x20-\x7e]/g, ".")}"`);
+    console.log("   nothing was sent");
+    return;
+  }
   await recover(owner);
   const after = await report(accountId, "after cleanup");
   console.log(`   freed ${near(before.locked - after.locked)} NEAR`);

@@ -83,7 +83,7 @@ This runs the same suite against the public testnet. Each test creates three fau
 
 ## Networks
 
-Both networks run the same wasm, and both are live: the mainnet factory clausehold.near ran its first clause with real USDC (see the main README).
+Both networks ran the same wasm. The mainnet factory clausehold.near ran its first clause with real USDC (see the main README), then was retired on 5 December 2026 to recover its storage NEAR: `scripts/recover-storage.ts` deployed `cleanup` over it and removed its keys. Public RPCs refuse `view_state` once a contract stores more than 50 KB, so for a large factory pass the keys with `--keys-file` (and check first with `--dry-run`). Testnet is still live.
 
 | | testnet | mainnet |
 |---|---|---|
